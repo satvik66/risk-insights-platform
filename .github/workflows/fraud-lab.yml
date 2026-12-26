@@ -2,9 +2,17 @@ name: Fraud lab
 on:
   push:
     branches: [main, feature/realtime-fraud-decision-engine]
-    paths: ['realtime-fraud-decision-engine/**', '.github/workflows/fraud-lab.yml']
+    paths:
+      - 'realtime-fraud-decision-engine/**'
+      - '!realtime-fraud-decision-engine/**/*.md'
+      - '!realtime-fraud-decision-engine/reports/**'
+      - '.github/workflows/fraud-lab.yml'
   pull_request:
-    paths: ['realtime-fraud-decision-engine/**', '.github/workflows/fraud-lab.yml']
+    paths:
+      - 'realtime-fraud-decision-engine/**'
+      - '!realtime-fraud-decision-engine/**/*.md'
+      - '!realtime-fraud-decision-engine/reports/**'
+      - '.github/workflows/fraud-lab.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,34 +40,14 @@ jobs:
           curl -fsS -H 'Content-Type: application/json' -d @example.json http://127.0.0.1:8080/decisions | jq -e '.action=="DECLINE" and .score==85'
       - name: Cassandra and cloud checks
         run: bash ops/verify.sh
+      - name: Record checksums
+        run: cd target && sha256sum engine.jar lab.zip > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: fraud-lab
-          retention-days: 1
+          retention-days: 7
+          if-no-files-found: error
           path: |
             realtime-fraud-decision-engine/target/engine.jar
             realtime-fraud-decision-engine/target/lab.zip
-  deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: verify
-    runs-on: ubuntu-latest
-    environment: fraud-lab
-    permissions:
-      id-token: write
-      contents: read
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: fraud-lab
-          path: realtime-fraud-decision-engine
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.FRAUD_DEPLOY_ROLE }}
-          aws-region: us-east-1
-      - name: Publish verified Lambda bundle
-        run: |
-          name=satvik-fraud-lab-v1
-          aws lambda update-function-code --function-name "$name" --zip-file fileb://lab.zip --query CodeSha256
-          aws lambda wait function-updated-v2 --function-name "$name"
-          aws lambda invoke --function-name "$name" --payload '{"op":"dashboard"}' --cli-binary-format raw-in-base64-out result.json
-          jq -e '.statusCode==200 and (.body|contains("Decision lab"))' result.json
+            realtime-fraud-decision-engine/target/SHA256SUMS
