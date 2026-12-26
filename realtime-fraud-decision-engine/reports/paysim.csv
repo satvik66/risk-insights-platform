@@ -1,0 +1,4 @@
+action,legitimate,fraud
+ALLOW,6354212,195
+REVIEW,195,5462
+DECLINE,0,2556

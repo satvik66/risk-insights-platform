@@ -1,0 +1,1 @@
+{"tenant":"demo","id":"tx-42","timeSec":1700000000,"type":"TRANSFER","account":"a1","recipient":"r1","amountCents":120000000,"balanceBeforeCents":120000000,"phoneToken":"token-1"}

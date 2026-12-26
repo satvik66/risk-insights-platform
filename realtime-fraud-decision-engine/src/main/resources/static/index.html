@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal / Decision lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#15263b;font:16px/1.5 system-ui}
+main{max-width:980px;margin:auto;padding:5vw 20px}header,article{border-radius:18px;padding:28px}
+header{background:#10283b;color:white}small{font:bold 12px monospace;letter-spacing:1.5px;color:#007967}
+header small{color:#76eed5}h1{font-size:clamp(26px,5vw,44px);margin:10px 0;letter-spacing:-1px}
+p{margin:7px 0 20px}button{font:inherit;color:#11283e;background:#7fefda;border:0;border-radius:8px;margin:4px;padding:10px 15px;cursor:pointer}
+button:hover{background:white}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:16px 0}
+article{background:white;border:1px solid #dee6ed;overflow:auto}strong{display:block;font-size:24px;margin-top:10px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}td,th{padding:12px 8px;border-bottom:1px solid #e6ebee}
+th{color:#58697c;font-weight:500}td:nth-child(2){font-weight:bold}.DECLINE{color:#b52640}.REVIEW{color:#995700}.ALLOW{color:#007967}
+</style>
+<main>
+<header><small>SIGNAL / DECISION LAB</small><h1>Test a payment policy</h1>
+<p>Send a simulated event to the local engine. Try three distinct accounts sharing a single phone token.</p>
+<button onclick="send('payment')">Routine payment</button>
+<button onclick="send('drain')">Empty a high-value account</button>
+<button onclick="send('phone')">Share phone across 3 accounts</button>
+<div role="status" id="status"></div></header>
+<section>
+<article><small>LATEST DECISION</small><strong id="action">Ready</strong></article>
+<article><small>RISK POINTS</small><strong id="score">—</strong></article>
+<article><small>ACCOUNTS / PHONE · 30D</small><strong id="accounts">—</strong></article>
+</section>
+<article><small>RECENT ATTEMPTS / LAB TENANT</small>
+<table><thead><tr><th>Event</th><th>Action</th><th>Score</th><th>Reasons</th><th>Attempts / 1h</th></tr></thead><tbody id="rows"></tbody></table>
+</article></main>
+<script>
+const el=id=>document.getElementById(id);
+async function refresh(){
+ const res=await fetch('/recent/lab');
+ if(!res.ok)throw Error('History unavailable');
+ const data=await res.json();
+ el('rows').replaceChildren();
+ for(const d of data){
+  const row=el('rows').insertRow();
+  for(const v of [d.id,d.action,d.score,d.reasons.join(', ')||'—',d.recipientAttempts1h])row.insertCell().textContent=v;
+  row.cells[1].className=d.action;
+ }
+ if(data.length){
+  const d=data[0];el('action').textContent=d.action;el('action').className=d.action;
+  el('score').textContent=d.score+' / 100';el('accounts').textContent=d.phoneAccounts30d;
+ }
+}
+async function send(mode){
+ const key=crypto.randomUUID().slice(0,12), drain=mode==='drain';
+ try{
+  el('status').textContent='';
+  for(let i=1;i<=(mode==='phone'?3:1);i++){
+   const body={tenant:'lab',id:key+'-'+i,timeSec:Math.floor(Date.now()/1000),type:drain?'TRANSFER':'PAYMENT',
+    account:'a'+i,recipient:'r'+key,amountCents:drain?120000000:1250,balanceBeforeCents:drain?120000000:9000,phoneToken:'p'+key};
+   const res=await fetch('/decisions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   if(!res.ok)throw Error('Request failed ('+res.status+')');
+  }
+  await refresh();
+ }catch(e){el('status').textContent=e.message}
+}
+refresh().catch(e=>el('status').textContent=e.message);
+</script></html>
