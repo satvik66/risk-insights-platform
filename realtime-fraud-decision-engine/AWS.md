@@ -30,3 +30,11 @@ Open [localhost:8080](http://127.0.0.1:8080). The preview forwards same-origin r
 - Check [Lambda pricing](https://aws.amazon.com/lambda/pricing/) and [DynamoDB pricing](https://aws.amazon.com/dynamodb/pricing/provisioned/). Free allowances are shared with other usage and provide no hard billing cap.
 - To package source changes from this directory, run `python3 -m zipfile -c lab.zip cloud/handler.py src/main/resources/static/index.html`. The Lambda entry point is handler.main. Upload only after testing. The optional [EC2 guide](EC2.md) is separate and can incur charges.
 - To retire the demo, remove the Lambda function, then the DynamoDB table if you no longer need its data, then the DemoLedger inline policy and its dedicated execution role.
+
+## Monitoring
+
+Open the [CloudWatch dashboard](https://us-east-1.console.aws.amazon.com/cloudwatch/home?region=us-east-1#dashboards/dashboard/satvik-fraud-lab-v1) in the AWS account hosting the demo. [Dashboard JSON](ops/cloudwatch.json) records its configuration.
+
+The default 24-hour view uses five-minute intervals. It shows Lambda invocations, errors and throttles, p95 duration, peak concurrency, DynamoDB consumed capacity and read/write throttles. Capacity graphs report summed consumption per interval, not provisioned units per second. The default service metrics cover the private demo. They cannot distinguish ALLOW, REVIEW or DECLINE. HTTP-like status codes returned inside a successful function response also do not count as Lambda execution failures. An idle demo may show gaps.
+
+The CI workflow publishes a tested ZIP and leaves deploying it to the AWS account owner. It does not assume an IAM role or change the running function.
