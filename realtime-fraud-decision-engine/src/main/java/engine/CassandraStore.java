@@ -24,8 +24,8 @@ final class CassandraStore implements DecisionStore {
             db.execute("CREATE TABLE IF NOT EXISTS fraud_lab.decisions (tenant text,id text,payload text,decision text,PRIMARY KEY ((tenant,id)))");
             db.execute("""
                 CREATE TABLE IF NOT EXISTS fraud_lab.signals (
-                    tenant text, feature text, token text, bucket bigint, ts bigint, id text, account text,
-                    PRIMARY KEY ((tenant,feature,token,bucket),ts,id))
+                    tenant text, feature text, signal_key text, time_bucket bigint, ts bigint, id text, account text,
+                    PRIMARY KEY ((tenant,feature,signal_key,time_bucket),ts,id))
                 """);
             db.execute("""
                 CREATE TABLE IF NOT EXISTS fraud_lab.recent (
@@ -34,8 +34,8 @@ final class CassandraStore implements DecisionStore {
                 """);
             byId = db.prepare("SELECT payload,decision FROM fraud_lab.decisions WHERE tenant=? AND id=?");
             writeId = db.prepare("INSERT INTO fraud_lab.decisions (tenant,id,payload,decision) VALUES (?,?,?,?)");
-            range = db.prepare("SELECT account FROM fraud_lab.signals WHERE tenant=? AND feature=? AND token=? AND bucket=? AND ts>? AND ts<=?");
-            writeSignal = db.prepare("INSERT INTO fraud_lab.signals (tenant,feature,token,bucket,ts,id,account) VALUES (?,?,?,?,?,?,?)");
+            range = db.prepare("SELECT account FROM fraud_lab.signals WHERE tenant=? AND feature=? AND signal_key=? AND time_bucket=? AND ts>? AND ts<=?");
+            writeSignal = db.prepare("INSERT INTO fraud_lab.signals (tenant,feature,signal_key,time_bucket,ts,id,account) VALUES (?,?,?,?,?,?,?)");
             latest = db.prepare("SELECT decision FROM fraud_lab.recent WHERE tenant=? LIMIT 20");
             writeLatest = db.prepare("INSERT INTO fraud_lab.recent (tenant,arrival,decision) VALUES (?,?,?)");
         } catch (RuntimeException ex) {
@@ -44,19 +44,19 @@ final class CassandraStore implements DecisionStore {
         }
     }
 
-    private int count(Event e, String feature, String token, long window, BatchStatementBuilder batch) {
-        if (token == null) return 0;
+    private int count(Event e, String feature, String signal_key, long window, BatchStatementBuilder batch) {
+        if (signal_key == null) return 0;
         var accounts = new HashSet<String>();
         accounts.add(e.account());
         long end = e.timeSec(), start = end - window;
         int attempts = 1;
-        for (long bucket = Math.max(0,start+1)/window; bucket <= end/window; bucket++) {
-            for (Row row : db.execute(range.bind(e.tenant(),feature,token,bucket,start,end))) {
+        for (long time_bucket = Math.max(0,start+1)/window; time_bucket <= end/window; time_bucket++) {
+            for (Row row : db.execute(range.bind(e.tenant(),feature,signal_key,time_bucket,start,end))) {
                 attempts++;
                 if (feature.equals("phone")) accounts.add(row.getString("account"));
             }
         }
-        batch.addStatement(writeSignal.bind(e.tenant(),feature,token,end/window,end,e.id(),e.account()));
+        batch.addStatement(writeSignal.bind(e.tenant(),feature,signal_key,end/window,end,e.id(),e.account()));
         return feature.equals("phone") ? accounts.size() : attempts;
     }
 

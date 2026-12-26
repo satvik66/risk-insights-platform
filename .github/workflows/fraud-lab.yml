@@ -28,7 +28,7 @@ jobs:
         run: |
           docker run -d --name fraud-ci -p 127.0.0.1:8080:8080 fraud-lab:test
           trap 'docker logs fraud-ci; docker rm -f fraud-ci' EXIT
-          curl -fsS --retry 25 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/recent/demo
+          curl -fsS --retry 25 --retry-delay 2 --retry-all-errors http://127.0.0.1:8080/recent/demo
           curl -fsS -H 'Content-Type: application/json' -d @example.json http://127.0.0.1:8080/decisions | jq -e '.action=="DECLINE" and .score==85'
       - name: Cassandra and cloud checks
         run: bash ops/verify.sh
