@@ -1,4 +1,4 @@
-# Risk Insights Platform — AI/ML + MLOps + GenAI portfolio MVP
+# Risk Insights Platform - AI/ML + MLOps + GenAI portfolio MVP
 
 A local, executable educational portfolio implementing *working prototypes* of 14 connected risk-analytics concepts using **deterministic synthetic financial data only**. It covers credit scoring, fraud anomaly detection, drift, segmentation, point-in-time features, batch scoring, a model API, retrieval-based document Q&A, allowlisted natural-language SQL, hybrid search, source-grounded summaries, and an audited tool router.
 
