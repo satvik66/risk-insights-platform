@@ -16,13 +16,13 @@ import static engine.Policy.*;
 @Component
 @ConditionalOnProperty(name="kafka.bootstrap")
 class StreamWorker implements SmartLifecycle {
-    private final Ledger ledger;
+    private final DecisionStore ledger;
     private final ObjectMapper json;
     private final String brokers;
     private volatile boolean running;
     private Thread thread;
 
-    StreamWorker(Ledger ledger, ObjectMapper json, @org.springframework.beans.factory.annotation.Value("${kafka.bootstrap}") String brokers) {
+    StreamWorker(DecisionStore ledger, ObjectMapper json, @org.springframework.beans.factory.annotation.Value("${kafka.bootstrap}") String brokers) {
         this.ledger = ledger;
         this.json = json;
         this.brokers = brokers;

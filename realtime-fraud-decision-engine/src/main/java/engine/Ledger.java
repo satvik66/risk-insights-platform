@@ -6,7 +6,7 @@ import java.util.*;
 import static engine.Policy.*;
 
 /** One serialized writer for REST and Kafka. A retry always sees the original decision. */
-public final class Ledger implements AutoCloseable {
+public final class Ledger implements DecisionStore {
     private final Connection db;
     private final ObjectMapper json;
 
