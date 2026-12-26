@@ -1,29 +1,32 @@
-# Private demo on AWS
+# Private serverless demo
 
-Use a dedicated Linux EC2 test instance managed by AWS Systems Manager. This guide assumes a running instance with recent Docker, Git, outbound access to GitHub, Docker Hub and Maven Central, and an authorized Session Manager connection. No inbound web port is needed. Confirm account, region and instance charges before provisioning. This guide creates no cloud infrastructure.
+The Lambda function **satvik-fraud-lab-v1** runs a Python port of the Java v1 rules in us-east-1. It serves the same HTML lab and uses a DynamoDB Standard table of the same name. Only signed AWS invocations are used. No public URL, gateway, always-on server, scheduled triggers or Kafka broker are required.
 
-In a Session Manager shell on the test instance, as a user with Docker access:
+## Test in the AWS console
 
-```sh
-git clone --single-branch --branch feature/realtime-fraud-decision-engine https://github.com/satvik66/risk-insights-platform.git fraud-demo
-cd fraud-demo/realtime-fraud-decision-engine
-git rev-parse HEAD
-docker build -t fraud-lab:v1 .
-docker run -d --name fraud-lab --restart unless-stopped \
-  -p 127.0.0.1:8080:8080 --memory 512m \
-  -e JAVA_TOOL_OPTIONS=-Xmx256m fraud-lab:v1
-docker logs fraud-lab
-curl -f http://127.0.0.1:8080/recent/lab
+Open [Lambda → Test](https://us-east-1.console.aws.amazon.com/lambda/home?region=us-east-1#/functions/satvik-fraud-lab-v1?tab=testing). Use [example.json](example.json) as the event. Expect DECLINE with 85 points. Invoke again with the same event to see the stored decision. To read the last 20 decisions use:
+
+```json
+{"op":"recent","tenant":"demo"}
 ```
 
-Verify the commit before building. An empty JSON array is the expected response on first startup. Kafka is optional and disabled here. The ledger survives a container restart but is removed with the container.
+## Use the dashboard
 
-On your workstation with AWS CLI and the Session Manager plugin, set AWS_REGION and INSTANCE_ID for the demo. Start an [SSM tunnel](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html):
+From this project directory on a machine with Python 3.10+ and an AWS profile authorized for lambda:InvokeFunction on the function:
 
 ```sh
-aws ssm start-session --region "$AWS_REGION" --target "$INSTANCE_ID" \
-  --document-name AWS-StartPortForwardingSession \
-  --parameters '{"portNumber":["8080"],"localPortNumber":["18080"]}'
+python3 -m pip install boto3
+python3 cloud/preview.py
 ```
 
-Open http://localhost:18080 while the session runs. Use synthetic examples only. Do not expose the unauthenticated service through an internet-facing load balancer. To clean up, end the tunnel and run `docker rm -f fraud-lab` on the test instance. Removing the container does not stop EC2 or storage billing. Retire dedicated resources separately when finished.
+Open [localhost:8080](http://127.0.0.1:8080). The preview forwards same-origin requests to Lambda using the local AWS SDK credentials. Keep those credentials out of the browser and repository. The page, risk scoring and history come from AWS. The local process only bridges browser requests to signed invocations. Stop it with Ctrl+C.
+
+## Limits and operations
+
+- Use synthetic data only. Tenants lab, demo and check are fixed demo namespaces. All callers authorized to invoke the function can access all three.
+- Each tenant stores up to 100 events in one versioned record. Conditional writes prevent lost updates. A full tenant refuses new IDs. Repeated IDs remain readable. The function cannot delete data. An administrator can deliberately reset a demo by deleting that tenant item, losing its history.
+- Python 3.13, 128 MB, six-second timeout. The role only permits GetItem and PutItem on the demo table. No CloudWatch logging permissions. Lambda errors surface through the invocation response.
+- DynamoDB uses 5 provisioned read units and 5 write units with no autoscaling. Replacing the record costs more capacity as it grows. Space out tests if throttled. This is a small interactive demo. Keep the millions-row replay on the local Java path.
+- Check [Lambda pricing](https://aws.amazon.com/lambda/pricing/) and [DynamoDB pricing](https://aws.amazon.com/dynamodb/pricing/provisioned/). Free allowances are shared with other usage and provide no hard billing cap.
+- To package source changes from this directory, run `python3 -m zipfile -c lab.zip cloud/handler.py src/main/resources/static/index.html`. The Lambda entry point is handler.main. Upload only after testing. The optional [EC2 guide](EC2.md) is separate and can incur charges.
+- To retire the demo, remove the Lambda function, then the DynamoDB table if you no longer need its data, then the DemoLedger inline policy and its dedicated execution role.

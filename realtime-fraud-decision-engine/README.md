@@ -4,6 +4,10 @@ A Java 21 and Spring Boot service that explains why it would allow, review or de
 
 **What the benchmark revealed** · A simple full-balance rule found all 8,018 fraud cases the combined policy detected. Adding a high-value and recipient-burst combination generated 195 extra alerts, all false positives. On this simulation I would keep those two signals for context and remove their ability to trigger review together. The repository preserves the evaluated v1 policy so you can reproduce the comparison.
 
+## Private AWS demo
+
+[Run the IAM-protected Lambda and DynamoDB version](AWS.md) with the same dashboard. The Java service below supports Kafka and full offline evaluation.
+
 ## Run the decision lab
 
 From this folder with JDK 21 and Maven 3.9 or later:
