@@ -1,0 +1,18 @@
+{
+  "requests": 100000,
+  "clients": 64,
+  "seconds": 48.04,
+  "requests_per_second": 2081.58,
+  "verified": {
+    "ALLOW": 90000,
+    "REVIEW": 7000,
+    "DECLINE": 3000
+  },
+  "failures": {},
+  "latency_ms": {
+    "p50": 17.78,
+    "p95": 97.19,
+    "p99": 149.57,
+    "p100": 727.23
+  }
+}

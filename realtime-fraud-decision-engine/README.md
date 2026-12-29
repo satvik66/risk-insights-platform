@@ -4,6 +4,12 @@ A Java 21 and Spring Boot service that explains why it would allow, review or de
 
 **What the benchmark revealed** · A simple full-balance rule found all 8,018 fraud cases the combined policy detected. Adding a high-value and recipient-burst combination generated 195 extra alerts, all false positives. On this simulation I would keep those two signals for context and remove their ability to trigger review together. The repository preserves the evaluated v1 policy so you can reproduce the comparison.
 
+[Build and packages](https://github.com/satvik66/risk-insights-platform/actions/workflows/fraud-lab.yml?query=branch%3Afeature%2Frealtime-fraud-decision-engine) · [Load measurements](PERFORMANCE.md) · [Monitoring](AWS.md#monitoring)
+
+## Private AWS demo
+
+[Run the IAM-protected Lambda and DynamoDB version](AWS.md) with the same dashboard. The Java service below supports Kafka and full offline evaluation.
+
 ## Run the decision lab
 
 From this folder with JDK 21 and Maven 3.9 or later:
@@ -35,6 +41,37 @@ Expected on a fresh ledger:
 {"id":"tx-42","action":"DECLINE","score":85,"reasons":["FULL_BALANCE","HIGH_VALUE"],"recipientAttempts1h":1,"phoneAccounts30d":1,"version":"v1"}
 ```
 
+## Run the Cassandra backend
+
+Use JDK 21 for the application. For a private, single-node development database, start Cassandra in Docker. The local port is bound to loopback and the sample does not configure database authentication. Use synthetic data only.
+
+```sh
+docker run -d --name fraud-cass -p 127.0.0.1:9042:9042 -e MAX_HEAP_SIZE=768M -e HEAP_NEWSIZE=128M cassandra:5.0.5
+# Wait until this succeeds
+docker exec fraud-cass cqlsh -e 'SHOW VERSION'
+CASSANDRA_HOST=127.0.0.1 CASSANDRA_DC=datacenter1 java -jar target/engine.jar
+```
+
+Stop any existing service on port 8080 first. In another terminal run `python3 ops/contract.py`. To inspect the synthetic decision rows in the test keyspace:
+
+```sh
+docker exec fraud-cass cqlsh -e 'SELECT tenant,id,decision FROM fraud_lab.decisions LIMIT 10'
+```
+
+[The Cassandra implementation](src/main/java/engine/CassandraStore.java) creates three tables on startup using replication factor one. Each table supports a specific lookup.
+
+| Table | Key and purpose |
+|---|---|
+| decisions | Tenant and event ID identify one durable payload and response for retries. |
+| signals | Tenant, feature, token and time bucket identify a partition. Time and ID order the events. Each query reads at most two adjacent one-hour or 30-day buckets. |
+| recent | Tenant and descending arrival time UUID support the last 20 responses within seven days. |
+
+A logged batch writes the decision and lookup rows together. Multi-partition batches do not provide transaction isolation. Run one writer only. Multiple writers can race, and an ambiguous write timeout may require reconciliation before retry. Decisions and signals have no automatic expiry. The rolling window limits reads only. Switching backends does not migrate data. To remove a disposable test database, stop the service and run `docker rm -fv fraud-cass`.
+
+## Continuous integration and delivery
+
+GitHub Actions runs on code changes to this project on the feature branch and main, plus pull requests. It runs Maven tests, builds the Docker image, starts the HTTP service, checks an 85-point decline, tests the packaged JAR against Cassandra and checks the Lambda ZIP with a mock DynamoDB client. The [workflow](../.github/workflows/fraud-lab.yml) publishes a seven-day **fraud-lab** artifact containing engine.jar, lab.zip and SHA256SUMS. Extract the artifact and run `sha256sum -c SHA256SUMS`. The workflow has read-only repository access, no AWS credentials and no deployment step.
+
 ## How a decision works
 
 ```mermaid
@@ -43,7 +80,7 @@ flowchart TD
   K[Kafka transactions] --> W[Consumer]
   W --> L
   W --> R[Kafka rejected]
-  L <--> S[(SQLite)]
+  L <--> S[(SQLite or Cassandra)]
   L --> P[Policy v1]
   P --> D[Persist result and return]
   D --> H[HTTP response or Kafka decisions]

@@ -15,15 +15,17 @@ public class App {
         else SpringApplication.run(App.class,args);
     }
 
-    @Bean Ledger ledger(ObjectMapper json) throws Exception {
+    @Bean DecisionStore ledger(ObjectMapper json) throws Exception {
+        String host = System.getenv("CASSANDRA_HOST");
+        if (host != null && !host.isBlank()) return new CassandraStore(host, json);
         return new Ledger(System.getenv().getOrDefault("LEDGER_PATH","engine.db"),json);
     }
 }
 
 @RestController
 class Decisions {
-    private final Ledger ledger;
-    Decisions(Ledger ledger) { this.ledger = ledger; }
+    private final DecisionStore ledger;
+    Decisions(DecisionStore ledger) { this.ledger = ledger; }
 
     @PostMapping("/decisions")
     Decision post(@RequestBody Event e) throws Exception { return ledger.score(e); }

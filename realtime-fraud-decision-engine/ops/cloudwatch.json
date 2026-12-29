@@ -1,0 +1,207 @@
+{
+  "start": "-PT24H",
+  "widgets": [
+    {
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 2,
+      "properties": {
+        "markdown": "# Fraud lab  /  Service health\nPrivate Lambda and DynamoDB · us-east-1 · 5-minute intervals · Sparse traffic can leave graphs blank. Lambda errors count failed executions, not policy declines or application-level 409 responses."
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 2,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Decision requests",
+        "region": "us-east-1",
+        "view": "timeSeries",
+        "stat": "Sum",
+        "period": 300,
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "label": "Count",
+            "showUnits": false
+          }
+        },
+        "metrics": [
+          [
+            "AWS/Lambda",
+            "Invocations",
+            "FunctionName",
+            "satvik-fraud-lab-v1"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 2,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Execution failures and throttles",
+        "region": "us-east-1",
+        "view": "timeSeries",
+        "stat": "Sum",
+        "period": 300,
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "label": "Count",
+            "showUnits": false
+          }
+        },
+        "metrics": [
+          [
+            "AWS/Lambda",
+            "Errors",
+            "FunctionName",
+            "satvik-fraud-lab-v1"
+          ],
+          [
+            "AWS/Lambda",
+            "Throttles",
+            "FunctionName",
+            "satvik-fraud-lab-v1"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 8,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Execution time",
+        "region": "us-east-1",
+        "view": "timeSeries",
+        "stat": "p95",
+        "period": 300,
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "label": "Milliseconds",
+            "showUnits": false
+          }
+        },
+        "metrics": [
+          [
+            "AWS/Lambda",
+            "Duration",
+            "FunctionName",
+            "satvik-fraud-lab-v1"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 8,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Read and write capacity used",
+        "region": "us-east-1",
+        "view": "timeSeries",
+        "stat": "Sum",
+        "period": 300,
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "label": "Units",
+            "showUnits": false
+          }
+        },
+        "metrics": [
+          [
+            "AWS/DynamoDB",
+            "ConsumedReadCapacityUnits",
+            "TableName",
+            "satvik-fraud-lab-v1"
+          ],
+          [
+            "AWS/DynamoDB",
+            "ConsumedWriteCapacityUnits",
+            "TableName",
+            "satvik-fraud-lab-v1"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 14,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Database throttles",
+        "region": "us-east-1",
+        "view": "timeSeries",
+        "stat": "Sum",
+        "period": 300,
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "label": "Count",
+            "showUnits": false
+          }
+        },
+        "metrics": [
+          [
+            "AWS/DynamoDB",
+            "ReadThrottleEvents",
+            "TableName",
+            "satvik-fraud-lab-v1"
+          ],
+          [
+            "AWS/DynamoDB",
+            "WriteThrottleEvents",
+            "TableName",
+            "satvik-fraud-lab-v1"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 14,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Peak concurrent executions",
+        "region": "us-east-1",
+        "view": "timeSeries",
+        "stat": "Maximum",
+        "period": 300,
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "label": "Count",
+            "showUnits": false
+          }
+        },
+        "metrics": [
+          [
+            "AWS/Lambda",
+            "ConcurrentExecutions",
+            "FunctionName",
+            "satvik-fraud-lab-v1"
+          ]
+        ]
+      }
+    }
+  ]
+}

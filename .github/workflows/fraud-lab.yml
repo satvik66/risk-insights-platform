@@ -1,0 +1,53 @@
+name: Fraud lab
+on:
+  push:
+    branches: [main, feature/realtime-fraud-decision-engine]
+    paths:
+      - 'realtime-fraud-decision-engine/**'
+      - '!realtime-fraud-decision-engine/**/*.md'
+      - '!realtime-fraud-decision-engine/reports/**'
+      - '.github/workflows/fraud-lab.yml'
+  pull_request:
+    paths:
+      - 'realtime-fraud-decision-engine/**'
+      - '!realtime-fraud-decision-engine/**/*.md'
+      - '!realtime-fraud-decision-engine/reports/**'
+      - '.github/workflows/fraud-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: realtime-fraud-decision-engine
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B clean verify
+      - run: docker build -t fraud-lab:test .
+      - name: Verify packaged container and REST contract
+        run: |
+          docker run -d --name fraud-ci -p 127.0.0.1:8080:8080 fraud-lab:test
+          trap 'docker logs fraud-ci; docker rm -f fraud-ci' EXIT
+          curl -fsS --retry 25 --retry-delay 2 --retry-all-errors http://127.0.0.1:8080/recent/demo
+          curl -fsS -H 'Content-Type: application/json' -d @example.json http://127.0.0.1:8080/decisions | jq -e '.action=="DECLINE" and .score==85'
+      - name: Cassandra and cloud checks
+        run: bash ops/verify.sh
+      - name: Record checksums
+        run: cd target && sha256sum engine.jar lab.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fraud-lab
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            realtime-fraud-decision-engine/target/engine.jar
+            realtime-fraud-decision-engine/target/lab.zip
+            realtime-fraud-decision-engine/target/SHA256SUMS

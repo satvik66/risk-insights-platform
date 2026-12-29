@@ -3,3 +3,6 @@ target/
 *.db*
 *.class
 .idea/
+
+__pycache__/
+lab.zip
